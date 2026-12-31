@@ -1,0 +1,18 @@
+[
+  {
+    "product_id": 6,
+    "sku": "thdth",
+    "type": "create",
+    "quantity_delta": 322,
+    "timestamp": "2026-12-30T15:12:12Z",
+    "id": 1
+  },
+  {
+    "product_id": 7,
+    "sku": "LAP001",
+    "type": "create",
+    "quantity_delta": 12,
+    "timestamp": "2026-12-30T15:15:34Z",
+    "id": 2
+  }
+]

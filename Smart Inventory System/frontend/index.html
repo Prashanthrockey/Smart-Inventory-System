@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stockroom — Smart Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+<script src="js/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-name">Stockroom</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-item is-active" data-view="dashboard">
+        <span class="nav-glyph">01</span> Dashboard
+      </button>
+      <button class="nav-item" data-view="inventory">
+        <span class="nav-glyph">02</span> Inventory
+      </button>
+      <button class="nav-item" data-view="reorders">
+        <span class="nav-glyph">03</span> Reorders
+      </button>
+      <button class="nav-item" data-view="anomalies">
+        <span class="nav-glyph">04</span> Anomalies
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="pulse-dot"></div>
+      <span>Local JSON store</span>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">Dashboard</h1>
+        <p class="subtitle" id="view-subtitle">Live read on stock health, demand, and anomalies.</p>
+      </div>
+      <button class="btn btn-primary" id="add-item-btn">+ New item</button>
+    </header>
+
+    <!-- ---------- DASHBOARD VIEW ---------- -->
+    <section class="view" id="view-dashboard">
+      <div class="stat-row">
+        <div class="stat-card">
+          <span class="stat-label">Total SKUs</span>
+          <span class="stat-value mono" id="stat-total-items">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Units on hand</span>
+          <span class="stat-value mono" id="stat-total-units">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Inventory value</span>
+          <span class="stat-value mono" id="stat-inventory-value">—</span>
+        </div>
+        <div class="stat-card is-warning">
+          <span class="stat-label">Low stock</span>
+          <span class="stat-value mono" id="stat-low-stock">—</span>
+        </div>
+        <div class="stat-card is-alert">
+          <span class="stat-label">Anomalies flagged</span>
+          <span class="stat-value mono" id="stat-anomalies">—</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Stock levels</h2>
+            <span class="panel-hint">current vs. reorder point</span>
+          </div>
+          <canvas id="stock-chart" height="220"></canvas>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Critical &amp; warning reorders</h2>
+            <span class="panel-hint" id="dash-reorder-count">—</span>
+          </div>
+          <div id="dash-reorder-list" class="stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- INVENTORY VIEW ---------- -->
+    <section class="view is-hidden" id="view-inventory">
+      <div class="panel">
+        <table class="table" id="inventory-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Stock</th>
+              <th>Pulse</th>
+              <th>Reorder pt.</th>
+              <th>Price</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ---------- REORDERS VIEW ---------- -->
+    <section class="view is-hidden" id="view-reorders">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Reorder recommendations</h2>
+          <span class="panel-hint">forecast + lead time + safety stock</span>
+        </div>
+        <div id="reorder-list" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- ---------- ANOMALIES VIEW ---------- -->
+    <section class="view is-hidden" id="view-anomalies">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Detected anomalies</h2>
+          <span class="panel-hint">unusual spikes, drops, and movements</span>
+        </div>
+        <div id="anomaly-list" class="stack"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ AI ASSISTANT CONSOLE ============ -->
+  <div class="console" id="console">
+    <button class="console-toggle" id="console-toggle">
+      <span class="console-toggle-dot"></span> Ask the warehouse
+    </button>
+    <div class="console-panel is-hidden" id="console-panel">
+      <div class="console-header">
+        <span>warehouse-assistant@stockroom</span>
+        <button class="console-close" id="console-close">×</button>
+      </div>
+      <div class="console-log" id="console-log">
+        <div class="console-line console-line-system">Connected to local Ollama assistant. Ask about stock, demand, or anomalies.</div>
+      </div>
+      <form class="console-input-row" id="console-form">
+        <span class="console-prompt">&gt;</span>
+        <input type="text" id="console-input" placeholder="e.g. Which products should I reorder today?" autocomplete="off" />
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ ADD / EDIT ITEM MODAL ============ -->
+<div class="modal-backdrop is-hidden" id="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">New item</h3>
+      <button class="console-close" id="modal-close">×</button>
+    </div>
+    <form id="item-form" class="modal-form">
+      <input type="hidden" id="item-id" />
+      <label>SKU <input type="text" id="item-sku" required /></label>
+      <label>Name <input type="text" id="item-name" required /></label>
+      <label>Category <input type="text" id="item-category" /></label>
+      <label>Current stock <input type="number" id="item-stock" value="0" min="0" /></label>
+      <label>Reorder point <input type="number" id="item-reorder-point" value="10" min="0" /></label>
+      <label>Reorder quantity <input type="number" id="item-reorder-qty" value="20" min="0" /></label>
+      <label>Unit cost <input type="number" id="item-cost" value="0" step="0.01" min="0" /></label>
+      <label>Unit price <input type="number" id="item-price" value="0" step="0.01" min="0" /></label>
+      <label>Supplier <input type="text" id="item-supplier" /></label>
+      <label>Lead time (days) <input type="number" id="item-lead-time" value="5" min="0" /></label>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="delete-item-btn">Delete</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
